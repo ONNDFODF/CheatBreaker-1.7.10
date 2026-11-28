@@ -382,6 +382,10 @@ public abstract class RendererLivingEntity extends Render {
             && playerDataManager.containsPlayerName(entityLivingBase.getFormattedCommandSenderName().getFormattedText(), true);
         boolean value = (Boolean)nametagMod.cheatbreakerLogoType.getValue();
         PlayerData findPlayerData = playerDataManager.findPlayerData(entityLivingBase.getUniqueID().toString());
+        if (findPlayerData == null && entityLivingBase == Minecraft.getMinecraft().thePlayer) {
+            // The local player can carry a server-assigned UUID that is not the session one.
+            findPlayerData = playerDataManager.getLocalPlayerData();
+        }
         GL11.glAlphaFunc(516, 0.1F);
         if (this.canRenderName(entityLivingBase) || entityLivingBase.equals(Minecraft.getMinecraft().thePlayer) && isEnabled && (Boolean)nametagMod.shownOwnNametag.getValue()) {
             float f = 1.6F;

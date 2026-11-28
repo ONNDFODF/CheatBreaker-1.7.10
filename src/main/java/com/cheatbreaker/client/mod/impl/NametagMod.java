@@ -1,5 +1,7 @@
 package com.cheatbreaker.client.mod.impl;
 
+import com.cheatbreaker.client.CheatBreaker;
+import com.cheatbreaker.client.event.ClientTickEvent;
 import com.cheatbreaker.client.event.FloatEvent4;
 import com.cheatbreaker.client.event.IntEvent1;
 import com.cheatbreaker.client.event.IntEvent4;
@@ -26,6 +28,21 @@ public class NametagMod extends AbstractMod {
         .withHierarchyParents(this.showCheatbreakerLogo)
         .setToggleTexts("Text", "Circle");
     public Setting showSubIcons = new Setting(this, "Show Sub Icons").changeValue(false).withHierarchyParents(this.showCheatbreakerLogo);
+    /**
+     * The CB logo is assembled from two textures: layer 0 draws the "C", layer 1 the "B". Each has
+     * its own colour, so the mark can be one tone or two. White is the colour the bundled textures
+     * are authored in.
+     */
+    public Setting ownLogoColor = new Setting(this, "Own Logo Color (C)")
+        .setDescription("Colour of the C in the CB logo next to your own name. Also tints your tab-list row and friends-list badge.")
+        .changeValue(-1)
+        .setRange(Integer.MIN_VALUE, Integer.MAX_VALUE)
+        .withHierarchyParents(this.showCheatbreakerLogo);
+    public Setting ownLogoSecondColor = new Setting(this, "Own Logo Color (B)")
+        .setDescription("Colour of the B in the CB logo next to your own name, so the two letters can differ.")
+        .changeValue(-1)
+        .setRange(Integer.MIN_VALUE, Integer.MAX_VALUE)
+        .withHierarchyParents(this.showCheatbreakerLogo);
     public Setting shownOwnNametag = new Setting(this, "Shown own Nametag").changeValue(false).withParents(this.generalOptions);
     public Setting showNametagsWhenGuiIsHidden = new Setting(this, "Show Nametags when GUI is hidden").changeValue(false).withParents(this.generalOptions);
     public Setting colorOptions = new SettingGroup(this, "Color Options").changeValue(true);
@@ -35,6 +52,9 @@ public class NametagMod extends AbstractMod {
         .setRange(Integer.MIN_VALUE, Integer.MAX_VALUE)
         .withHierarchyParents(this.stripColorFormatting);
     public static final float CONSTANT_0_003921569 = 0.003921569F;
+    /** Last colours pushed into the local player's data, so the entry is only rebuilt on a real change. */
+    private Integer lastSyncedLogoColor;
+    private Integer lastSyncedLogoSecondColor;
     public Setting backgroundColor = new Setting(this, "Background Color")
         .changeValue(1073741824)
         .setRange(Integer.MIN_VALUE, Integer.MAX_VALUE)
@@ -49,6 +69,7 @@ public class NametagMod extends AbstractMod {
         this.addEventHandler(IntEvent4.class, this::onIntEvent4);
         this.addEventHandler(IntEvent1.class, this::onIntEvent1);
         this.addEventHandler(FloatEvent4.class, this::onFloatEvent4);
+        this.addEventHandler(ClientTickEvent.class, this::onClientTickEvent);
         this.setEnabledByDefault(true);
     }
 
@@ -88,6 +109,27 @@ public class NametagMod extends AbstractMod {
         if (intEvent4.getIntValue() == this.hideNametagKeybind.getIntValue() && !this.hideNametagKeybind.hasMouseBind()) {
             this.flag = !this.flag;
         }
+    }
+
+    /**
+     * The logo colours are baked into the local player's {@link com.cheatbreaker.client.network.PlayerData},
+     * because the nametag, the tab list and the friends list all read them from there. Re-file that
+     * entry whenever a setting differs, so a colour picked in the mods screen takes effect right
+     * away. The first tick also picks up the values the config restored at startup.
+     */
+    public void onClientTickEvent(ClientTickEvent clientTickEvent) {
+        int color = this.ownLogoColor.getColorValue() & 0xFFFFFF;
+        int secondColor = this.ownLogoSecondColor.getColorValue() & 0xFFFFFF;
+        if (this.lastSyncedLogoColor != null
+            && this.lastSyncedLogoColor == color
+            && this.lastSyncedLogoSecondColor != null
+            && this.lastSyncedLogoSecondColor == secondColor) {
+            return;
+        }
+
+        this.lastSyncedLogoColor = color;
+        this.lastSyncedLogoSecondColor = secondColor;
+        CheatBreaker.getInstance().getPlayerDataManager().registerLocalPlayer();
     }
 
     @Override

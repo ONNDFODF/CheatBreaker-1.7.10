@@ -205,6 +205,9 @@ public class CheatBreaker {
         this.serverTransferHandler = new ServerTransferHandler();
         this.mc.initializationScreen.setPhase("Profile");
         this.playerDataManager = new PlayerDataManager();
+        // Offline the player-assets server never sends your own cosmetics entry; file it locally so
+        // your own nametag and tab row keep the CB logo.
+        this.playerDataManager.registerLocalPlayer();
         this.mc.initializationScreen.setPhase("User Interface");
         this.uiManager = new UiManager();
         this.clickRateLimiter = new ClickRateLimiter();

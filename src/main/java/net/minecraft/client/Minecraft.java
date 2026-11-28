@@ -2536,5 +2536,9 @@ public class Minecraft implements IPlayerUsage {
 
     public void setSession(Session session) {
         this.session = session;
+        // A different account carries a different name and UUID, so the self entry has to follow.
+        if (CheatBreaker.getInstance() != null && CheatBreaker.getInstance().getPlayerDataManager() != null) {
+            CheatBreaker.getInstance().getPlayerDataManager().registerLocalPlayer();
+        }
     }
 }

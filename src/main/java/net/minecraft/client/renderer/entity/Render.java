@@ -386,6 +386,11 @@ public abstract class Render {
             NametagMod nametagMod = CheatBreaker.getInstance().getModManager().nametagMod;
             PlayerDataManager playerDataManager = CheatBreaker.getInstance().getPlayerDataManager();
             PlayerData findPlayerData = playerDataManager.findPlayerData(entity.getUniqueID().toString());
+            if (findPlayerData == null && entity == this.renderManager.livingPlayer) {
+                // Online-off-mode servers hand the local player a UUID that differs from the session
+                // one; the self entry is the only source then.
+                findPlayerData = playerDataManager.getLocalPlayerData();
+            }
             boolean isEnabled = nametagMod.isEnabled();
             boolean flag = findPlayerData != null
                 && isEnabled
